@@ -1,12 +1,15 @@
 using CargoTrack.Application.DTOs;
 using CargoTrack.Application.Exceptions;
 using CargoTrack.Application.Services;
+using CargoTrack.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CargoTrack.Controllers;
 
 [ApiController]
 [Route("api/shipments")]
+[Authorize(Roles = RoleGroups.Staff)]
 public class ShipmentsController : ControllerBase
 {
     private readonly IShipmentService _shipmentService;
@@ -24,6 +27,7 @@ public class ShipmentsController : ControllerBase
     }
 
     [HttpGet("{trackingNumber}")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetByTrackingNumber(string trackingNumber)
     {
         var shipment = await _shipmentService.GetByTrackingNumberAsync(trackingNumber);
@@ -36,6 +40,7 @@ public class ShipmentsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = RoleGroups.ShipmentEditors)]
     public async Task<IActionResult> Create(CreateShipmentRequest request)
     {
 
@@ -48,6 +53,8 @@ public class ShipmentsController : ControllerBase
     }
 
     [HttpPut("{trackingNumber}")]
+    [Authorize(Roles = RoleGroups.ShipmentEditors)]
+
     public async Task<IActionResult> Update(string trackingNumber, UpdateShipmentRequest request)
     {
 
@@ -58,6 +65,8 @@ public class ShipmentsController : ControllerBase
     }
 
     [HttpDelete("{trackingNumber}")]
+    [Authorize(Roles = RoleGroups.ShipmentEditors)]
+
     public async Task<IActionResult> Delete(string trackingNumber)
     {
 

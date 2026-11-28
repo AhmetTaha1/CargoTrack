@@ -5,6 +5,7 @@ public enum UserRole
 {
     Customer,
     Courier,
+    BranchStaff,
     BranchManager,
     Admin
     
