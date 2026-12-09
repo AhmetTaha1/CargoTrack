@@ -59,6 +59,23 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+
+    await AdminSeeder.SeedAsync(
+        context,
+        passwordHasher,
+        builder.Configuration["SeedAdmin:Email"]!,
+        builder.Configuration["SeedAdmin:Password"]!
+    );
+}
+
+
+
+
+
 app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
