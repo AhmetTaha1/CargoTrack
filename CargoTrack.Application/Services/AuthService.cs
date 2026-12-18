@@ -22,32 +22,40 @@ public class AuthService : IAuthService
 
     public async Task<UserResponse> RegisterAsync(RegisterRequest request)
     {
-        var email = request.Email.Trim().ToLowerInvariant();
+        return await CreateUserAsync(request.Email,request.Password,UserRole.Customer);
 
-        if (await _userRepository.EmailExistsAsync(email))
+    }
+    public async Task<UserResponse> CreateStaffAsync(CreateUserRequest request)
+    {
+        return await CreateUserAsync(request.Email,request.Password,request.Role!.Value);
+    }
+    private async Task<UserResponse> CreateUserAsync(string email,string password,UserRole role)
+    {
+        var normalizedEmail=email.Trim().ToLowerInvariant();
+
+        if(await _userRepository.EmailExistsAsync(normalizedEmail))
             throw new ConflictException("Bu e-posta zaten kayıtlı");
-
-        var user = new User
+        
+        var user =new User
         {
-            Email = email,
-            Role = UserRole.Customer
+            Email=normalizedEmail,
+            Role=role
         };
-
-        user.PasswordHash = _passwordHasher.Hash(user, request.Password);
-
-
+        user.PasswordHash=_passwordHasher.Hash(user,password);
         _userRepository.Add(user);
         await _userRepository.SaveChangesAsync();
 
         return new UserResponse
         {
-            Id = user.Id,
-            Email = user.Email,
-            Role = user.Role
+            Id=user.Id,
+            Email=user.Email,
+            Role=user.Role
         };
 
+        
     }
 
+    
     public async Task<LoginResponse> LoginAsync(LoginRequest request)
     {
         var email = request.Email.Trim().ToLowerInvariant();
