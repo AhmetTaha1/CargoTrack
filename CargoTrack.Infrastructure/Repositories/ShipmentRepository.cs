@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using CargoTrack.Application.DTOs;
 using CargoTrack.Application.Interfaces;
 using CargoTrack.Domain.Entities;
 using CargoTrack.Infrastructure.Data;
@@ -14,17 +15,39 @@ public class ShipmentRepository : IShipmentRepository
         _context=context;
     }
 
-    public async Task<List<Shipment>> GetAllAsync()
+    public async Task<PagedResult<Shipment>> GetPagedAsync(ShipmentQuery query)
     {
-        return await _context.Shipments.ToListAsync();
+        var shipments = _context.Shipments.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(query.City))
+        {
+            var city = query.City.Trim();
+            shipments = shipments.Where(s => EF.Functions.ILike(s.ReceiverCity, city));
+        }
+
+        if (query.Status is not null)
+            shipments = shipments.Where(s => s.Status == query.Status);
+
+        var totalCount = await shipments.CountAsync();
+
+        var items = await shipments
+            .OrderByDescending(s => s.Id)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .ToListAsync();
+
+        return new PagedResult<Shipment>
+        {
+            Items = items,
+            Page = query.Page,
+            PageSize = query.PageSize,
+            TotalCount = totalCount
+        };
     }
+
     public async Task<Shipment?> GetByTrackingNumberAsync(string trackingNumber)
     {
         return await _context.Shipments.FirstOrDefaultAsync(s=>s.TrackingNumber==trackingNumber);
-    }
-    public async Task<List<Shipment>> SearchAsync(string city)
-    {
-        return await _context.Shipments.Where(s=>EF.Functions.ILike(s.ReceiverCity,city)).ToListAsync();
     }
 
     public async Task<bool> TrackingNumberExistsAsync(string trackingNumber)

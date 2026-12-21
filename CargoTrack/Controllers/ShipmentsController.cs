@@ -21,9 +21,9 @@ public class ShipmentsController : ControllerBase
 
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] ShipmentQuery query)
     {
-        return Ok(await _shipmentService.GetAllAsync());
+        return Ok(await _shipmentService.GetPagedAsync(query));
     }
 
     [HttpGet("{trackingNumber}")]
@@ -84,14 +84,6 @@ public class ShipmentsController : ControllerBase
 
 
 
-    }
-
-
-    [HttpGet("search")]
-    public async Task<IActionResult> Search(string city)
-    {
-
-        return Ok(await _shipmentService.SearchAsync(city));
     }
 
 
