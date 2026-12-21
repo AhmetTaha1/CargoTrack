@@ -13,6 +13,9 @@ A cargo tracking REST API built with ASP.NET Core.
 - Update shipment details (sender and receiver city)
 - Update shipment status through a dedicated endpoint
 - Cancel (delete) shipments
+- Public shipment tracking by tracking number, no account required
+- Customer registration and login with JWT
+- Role-based access for staff; staff accounts are created by an admin
 
 ### Business Rules
 
@@ -23,6 +26,8 @@ A cargo tracking REST API built with ASP.NET Core.
 - Status can only be changed via `PATCH .../status`, so the lifecycle rule cannot be bypassed.
 - Delivered shipments cannot be updated → `409 Conflict`
 - Only shipments in `Received` status can be cancelled → `409 Conflict`
+- Public registration always creates a `Customer`; clients cannot choose their own role.
+- Login returns the same error for an unknown email and a wrong password, so registered emails are not revealed.
 - Requests are validated (required fields, length limits, valid status values) → `400 Bad Request`
 
 ## Tech Stack
@@ -33,11 +38,11 @@ A cargo tracking REST API built with ASP.NET Core.
 - Entity Framework Core 10 (code-first, migrations) with asynchronous database access (async/await)
 - PostgreSQL
 - Global exception handling (`IExceptionHandler`) with `ProblemDetails` responses and logging (`ILogger`)
+- JWT bearer authentication, role-based authorization and password hashing (`PasswordHasher`)
 - OpenAPI document generation
 - Scalar API reference UI
 
 **Planned**
-- JWT authentication and role-based authorization
 - Redis, RabbitMQ, SignalR
 - React frontend
 - Docker / Docker Compose
@@ -45,9 +50,9 @@ A cargo tracking REST API built with ASP.NET Core.
 ## Project Structure
 
 ```
-CargoTrack.Domain           Entities and enums (Shipment, ShipmentStatus). No dependencies.
-CargoTrack.Application      Business logic: services, DTOs, exceptions, repository interfaces
-CargoTrack.Infrastructure   Data access: EF Core DbContext, migrations, repository implementations
+CargoTrack.Domain           Entities and enums (Shipment, ShipmentStatus, User, UserRole). No dependencies.
+CargoTrack.Application      Business logic: services, DTOs, exceptions, interfaces (repositories, password hashing, tokens)
+CargoTrack.Infrastructure   EF Core DbContext, migrations, repositories, password hashing, JWT creation
 CargoTrack                  ASP.NET Core API: controllers, DI setup (Program.cs), configuration
 ```
 
@@ -55,24 +60,39 @@ Dependencies point inward: `API → Application → Domain`, `Infrastructure →
 
 ## API Endpoints
 
-| Method | Endpoint | Description | Responses |
-|---|---|---|---|
-| `POST` | `/api/shipments` | Creates a shipment | `201 Created` + `Location` header, `400 Bad Request` |
-| `GET` | `/api/shipments` | Returns all shipments | `200 OK` |
-| `GET` | `/api/shipments/{trackingNumber}` | Returns a shipment by tracking number | `200 OK`, `404 Not Found` |
-| `GET` | `/api/shipments/search?city={city}` | Returns shipments whose receiver city matches the given city | `200 OK`, `400 Bad Request` |
-| `PUT` | `/api/shipments/{trackingNumber}` | Updates sender and receiver city | `204 No Content`, `400 Bad Request`, `404 Not Found`, `409 Conflict` |
-| `PATCH` | `/api/shipments/{trackingNumber}/status` | Moves the shipment forward in its lifecycle | `204 No Content`, `400 Bad Request`, `404 Not Found`, `409 Conflict` |
-| `DELETE` | `/api/shipments/{trackingNumber}` | Cancels a shipment | `204 No Content`, `404 Not Found`, `409 Conflict` |
+### Shipments
+
+| Method | Endpoint | Access | Description | Responses |
+|---|---|---|---|---|
+| `GET` | `/api/shipments/{trackingNumber}` | Public | Returns a shipment by tracking number | `200`, `404` |
+| `GET` | `/api/shipments` | Staff | Returns all shipments | `200` |
+| `GET` | `/api/shipments/search?city={city}` | Staff | Returns shipments whose receiver city matches the given city | `200`, `400` |
+| `PATCH` | `/api/shipments/{trackingNumber}/status` | Staff | Moves the shipment forward in its lifecycle | `204`, `400`, `404`, `409` |
+| `POST` | `/api/shipments` | Branch, Admin | Creates a shipment | `201` + `Location` header, `400` |
+| `PUT` | `/api/shipments/{trackingNumber}` | Branch, Admin | Updates sender and receiver city | `204`, `400`, `404`, `409` |
+| `DELETE` | `/api/shipments/{trackingNumber}` | Branch, Admin | Cancels a shipment | `204`, `404`, `409` |
+
+### Authentication
+
+| Method | Endpoint | Access | Description | Responses |
+|---|---|---|---|---|
+| `POST` | `/api/auth/register` | Public | Creates a customer account | `201`, `400`, `409` |
+| `POST` | `/api/auth/login` | Public | Returns a JWT | `200`, `400`, `401` |
+| `POST` | `/api/auth/users` | Admin | Creates a user with a given role | `201`, `400`, `409` |
+
+**Staff** = `Courier`, `BranchStaff`, `BranchManager`, `Admin`. **Branch** = `BranchStaff`, `BranchManager`.
+
+Protected endpoints expect an `Authorization: Bearer <token>` header. A missing or invalid token returns `401 Unauthorized`; a valid token without the required role returns `403 Forbidden`.
 
 ## Error Handling
 
-Business rules throw domain-level exceptions from the Application layer (`NotFoundException`, `ConflictException`). A single global exception handler in the API layer maps them to HTTP responses, so controllers contain no try/catch blocks.
+Business rules throw domain-level exceptions from the Application layer (`NotFoundException`, `ConflictException`, `UnauthorizedException`). A single global exception handler in the API layer maps them to HTTP responses, so controllers contain no try/catch blocks.
 
 | Exception | Response |
 |---|---|
 | `NotFoundException` | `404 Not Found` |
 | `ConflictException` | `409 Conflict` |
+| `UnauthorizedException` | `401 Unauthorized` |
 | Any other exception | `500 Internal Server Error` (logged; internal details are not returned) |
 
 Errors are returned in the standard `ProblemDetails` format:
@@ -103,6 +123,8 @@ dotnet ef database update --project CargoTrack.Infrastructure --startup-project 
 dotnet run --project CargoTrack
 ```
 
+On first start, an initial admin user is created from the `SeedAdmin` section of `appsettings.Development.json`. The `SeedAdmin` and `Jwt` values in that file are for local development only; use your own secrets in any other environment.
+
 The API runs at `http://localhost:5009`. In the Development environment:
 
 - Interactive API reference (Scalar): `http://localhost:5009/scalar`
@@ -117,7 +139,7 @@ The API runs at `http://localhost:5009`. In the Development environment:
 - [x] Service layer and Clean Architecture (layered projects, repository pattern)
 - [x] Asynchronous request handling with async/await across all layers
 - [x] Global error handling and logging
-- [ ] JWT authentication with roles (Customer, Courier, Branch Manager, Admin)
+- [x] JWT authentication with roles (Customer, Courier, Branch Staff, Branch Manager, Admin)
 - [x] Shipment status workflow with business rules
 - [ ] Pagination, filtering and sorting
 - [ ] Redis caching for tracking queries
