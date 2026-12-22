@@ -17,9 +17,9 @@ public class ShipmentService : IShipmentService
         _repository = repository;
     }
 
-    public async Task<List<Shipment>> GetAllAsync()
+    public async Task<PagedResult<Shipment>> GetPagedAsync(ShipmentQuery query)
     {
-        return await _repository.GetAllAsync();
+        return await _repository.GetPagedAsync(query);
     }
 
     public async Task<Shipment?> GetByTrackingNumberAsync(string trackingNumber)
@@ -49,11 +49,6 @@ public class ShipmentService : IShipmentService
 
         return shipment;
 
-    }
-
-    public async Task<List<Shipment>> SearchAsync(string city)
-    {
-        return await _repository.SearchAsync(city);
     }
 
     public async Task UpdateAsync(string trackingNumber, UpdateShipmentRequest request)

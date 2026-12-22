@@ -7,9 +7,9 @@ A cargo tracking REST API built with ASP.NET Core.
 ## Features
 
 - Create shipments with a server-generated tracking number (`TR` + 6 digits) and initial status `Received`
-- List all shipments
+- List shipments with pagination, newest first
 - Get a shipment by tracking number
-- Search shipments by receiver city (case-insensitive)
+- Filter shipments by receiver city (case-insensitive) and status
 - Update shipment details (sender and receiver city)
 - Update shipment status through a dedicated endpoint
 - Cancel (delete) shipments
@@ -65,12 +65,22 @@ Dependencies point inward: `API → Application → Domain`, `Infrastructure →
 | Method | Endpoint | Access | Description | Responses |
 |---|---|---|---|---|
 | `GET` | `/api/shipments/{trackingNumber}` | Public | Returns a shipment by tracking number | `200`, `404` |
-| `GET` | `/api/shipments` | Staff | Returns all shipments | `200` |
-| `GET` | `/api/shipments/search?city={city}` | Staff | Returns shipments whose receiver city matches the given city | `200`, `400` |
+| `GET` | `/api/shipments` | Staff | Returns a page of shipments, optionally filtered | `200`, `400` |
 | `PATCH` | `/api/shipments/{trackingNumber}/status` | Staff | Moves the shipment forward in its lifecycle | `204`, `400`, `404`, `409` |
 | `POST` | `/api/shipments` | Branch, Admin | Creates a shipment | `201` + `Location` header, `400` |
 | `PUT` | `/api/shipments/{trackingNumber}` | Branch, Admin | Updates sender and receiver city | `204`, `400`, `404`, `409` |
 | `DELETE` | `/api/shipments/{trackingNumber}` | Branch, Admin | Cancels a shipment | `204`, `404`, `409` |
+
+`GET /api/shipments` accepts these query parameters, for example `/api/shipments?city=Van&status=InTransit&page=2`:
+
+| Parameter | Default | Description |
+|---|---|---|
+| `page` | `1` | Page number |
+| `pageSize` | `20` | Items per page (max 100) |
+| `city` | – | Receiver city |
+| `status` | – | `Received`, `InTransit`, `OutForDelivery` or `Delivered` |
+
+The response contains `items`, `page`, `pageSize`, `totalCount` and `totalPages`.
 
 ### Authentication
 
@@ -132,7 +142,7 @@ The API runs at `http://localhost:5009`. In the Development environment:
 
 ## Roadmap
 
-- [x] Shipment query endpoints (list, get by tracking number, search)
+- [x] Shipment query endpoints (list, get by tracking number)
 - [x] Create, update and delete shipments with proper HTTP status codes
 - [x] DTOs and request validation
 - [x] Persistence with Entity Framework Core and PostgreSQL
@@ -141,7 +151,7 @@ The API runs at `http://localhost:5009`. In the Development environment:
 - [x] Global error handling and logging
 - [x] JWT authentication with roles (Customer, Courier, Branch Staff, Branch Manager, Admin)
 - [x] Shipment status workflow with business rules
-- [ ] Pagination, filtering and sorting
+- [x] Pagination and filtering
 - [ ] Redis caching for tracking queries
 - [ ] RabbitMQ events on shipment status changes
 - [ ] Real-time tracking updates with SignalR
