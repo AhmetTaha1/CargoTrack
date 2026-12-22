@@ -64,6 +64,8 @@ using (var scope = app.Services.CreateScope())
     var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
 
+    await context.Database.MigrateAsync();
+
     await AdminSeeder.SeedAsync(
         context,
         passwordHasher,

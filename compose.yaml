@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: cargotrack
+      POSTGRES_USER: cargotrack
+      POSTGRES_PASSWORD: cargotrack_dev_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cargotrack -d cargotrack"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=cargotrack;Username=cargotrack;Password=cargotrack_dev_password
+    ports:
+      - "5080:8080"
+
+volumes:
+  pgdata:
