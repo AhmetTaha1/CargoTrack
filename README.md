@@ -39,13 +39,13 @@ A cargo tracking REST API built with ASP.NET Core.
 - PostgreSQL
 - Global exception handling (`IExceptionHandler`) with `ProblemDetails` responses and logging (`ILogger`)
 - JWT bearer authentication, role-based authorization and password hashing (`PasswordHasher`)
+- Docker and Docker Compose
 - OpenAPI document generation
 - Scalar API reference UI
 
 **Planned**
 - Redis, RabbitMQ, SignalR
 - React frontend
-- Docker / Docker Compose
 
 ## Project Structure
 
@@ -119,26 +119,38 @@ Validation errors (`400 Bad Request`) are produced automatically by `[ApiControl
 
 ## Getting Started
 
-**Prerequisites:** [.NET 10 SDK](https://dotnet.microsoft.com/download), [PostgreSQL](https://www.postgresql.org/download/), and the EF Core CLI (`dotnet tool install --global dotnet-ef`)
+### With Docker (recommended)
+
+**Prerequisites:** [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 
 ```bash
 git clone https://github.com/AhmetTaha1/CargoTrack.git
 cd CargoTrack
+docker compose up --build
 ```
 
-Set your database connection in `CargoTrack/appsettings.Development.json` (`ConnectionStrings:DefaultConnection`), then create the database and run the API:
+This starts the API and a PostgreSQL database. The database schema is created automatically on startup.
+
+- API: `http://localhost:5080`
+- Interactive API reference (Scalar): `http://localhost:5080/scalar`
+
+Stop with `docker compose down`. Data is kept in a Docker volume; `docker compose down -v` deletes it.
+
+### Without Docker
+
+**Prerequisites:** [.NET 10 SDK](https://dotnet.microsoft.com/download) and [PostgreSQL](https://www.postgresql.org/download/)
+
+Set your database connection in `CargoTrack/appsettings.Development.json` (`ConnectionStrings:DefaultConnection`), then run:
 
 ```bash
-dotnet ef database update --project CargoTrack.Infrastructure --startup-project CargoTrack
 dotnet run --project CargoTrack
 ```
 
-On first start, an initial admin user is created from the `SeedAdmin` section of `appsettings.Development.json`. The `SeedAdmin` and `Jwt` values in that file are for local development only; use your own secrets in any other environment.
+Pending migrations are applied on startup. The API runs at `http://localhost:5009` (Scalar: `http://localhost:5009/scalar`).
 
-The API runs at `http://localhost:5009`. In the Development environment:
+### Initial admin user
 
-- Interactive API reference (Scalar): `http://localhost:5009/scalar`
-- OpenAPI document: `http://localhost:5009/openapi/v1.json`
+On first start, an admin user is created from the `SeedAdmin` section of `appsettings.Development.json`. The `SeedAdmin` and `Jwt` values in that file and the database password in `compose.yaml` are for local development only; use your own secrets in any other environment.
 
 ## Roadmap
 
@@ -159,7 +171,7 @@ The API runs at `http://localhost:5009`. In the Development environment:
 - [ ] LLM-powered customer assistant using tool calling
 - [ ] Unit tests (xUnit)
 - [ ] React frontend (tracking page, branch panel, courier view, assistant chat)
-- [ ] Docker Compose setup (API, frontend, PostgreSQL, Redis, RabbitMQ)
+- [x] Docker Compose setup (API, PostgreSQL)
 - [ ] CI with GitHub Actions
 
 ## Development Workflow
