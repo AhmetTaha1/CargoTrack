@@ -1,5 +1,7 @@
 # CargoTrack
 
+[![CI](https://github.com/AhmetTaha1/CargoTrack/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/AhmetTaha1/CargoTrack/actions/workflows/ci.yml)
+
 A cargo tracking REST API built with ASP.NET Core.
 
 > 🚧 **Work in progress.** The project is under active development. See the [roadmap](#roadmap) for what's done and what's next.
@@ -40,6 +42,7 @@ A cargo tracking REST API built with ASP.NET Core.
 - Global exception handling (`IExceptionHandler`) with `ProblemDetails` responses and logging (`ILogger`)
 - JWT bearer authentication, role-based authorization and password hashing (`PasswordHasher`)
 - Docker and Docker Compose
+- xUnit and Moq unit tests, GitHub Actions CI
 - OpenAPI document generation
 - Scalar API reference UI
 
@@ -54,6 +57,7 @@ CargoTrack.Domain           Entities and enums (Shipment, ShipmentStatus, User, 
 CargoTrack.Application      Business logic: services, DTOs, exceptions, interfaces (repositories, password hashing, tokens)
 CargoTrack.Infrastructure   EF Core DbContext, migrations, repositories, password hashing, JWT creation
 CargoTrack                  ASP.NET Core API: controllers, DI setup (Program.cs), configuration
+CargoTrack.Tests            xUnit unit tests for the services (repositories mocked with Moq)
 ```
 
 Dependencies point inward: `API → Application → Domain`, `Infrastructure → Application`. The Application layer never references EF Core or PostgreSQL directly; it depends on repository interfaces that Infrastructure implements.
@@ -148,6 +152,14 @@ dotnet run --project CargoTrack
 
 Pending migrations are applied on startup. The API runs at `http://localhost:5009` (Scalar: `http://localhost:5009/scalar`).
 
+### Running the tests
+
+```bash
+dotnet test CargoTrack.slnx
+```
+
+The unit tests cover the business rules in `ShipmentService` and `AuthService`: status lifecycle, cancellation and update rules, tracking number generation, email normalization, role assignment, password hashing and login errors. Repositories, password hashing and token creation are mocked with Moq, so the tests need no database and run in milliseconds. GitHub Actions builds the solution and runs the tests on every push and pull request to `develop` and `main`.
+
 ### Initial admin user
 
 On first start, an admin user is created from the `SeedAdmin` section of `appsettings.Development.json`. The `SeedAdmin` and `Jwt` values in that file and the database password in `compose.yaml` are for local development only; use your own secrets in any other environment.
@@ -169,10 +181,10 @@ On first start, an admin user is created from the `SeedAdmin` section of `appset
 - [ ] Real-time tracking updates with SignalR
 - [ ] Background service to detect stalled shipments
 - [ ] LLM-powered customer assistant using tool calling
-- [ ] Unit tests (xUnit)
+- [x] Unit tests (xUnit, Moq)
 - [ ] React frontend (tracking page, branch panel, courier view, assistant chat)
 - [x] Docker Compose setup (API, PostgreSQL)
-- [ ] CI with GitHub Actions
+- [x] CI with GitHub Actions
 
 ## Development Workflow
 
